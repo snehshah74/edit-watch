@@ -1,3 +1,3 @@
-{ "name": "rialtic-sandbox", "version": "1.0.0", "private": true, "description": "Claim sandbox: type a claim onto a claim form and see which edits fire, why, and what would fix it, with an agent.",
+{ "name": "claim-sandbox", "version": "1.0.0", "private": true, "description": "Claim sandbox: type a claim onto a claim form and see which edits fire, why, and what would fix it, with an agent.",
   "scripts": { "build": "node build-pages.js", "test": "node test/run.js && node test/agent.js", "start": "node build-pages.js && node server.js" },
   "engines": { "node": ">=18" } }

@@ -1,6 +1,6 @@
-# Try it: Claim sandbox (Rialtic)
+# Try it: Claim sandbox
 
-Live page: https://rialtic-edit-watch.snehshah74.workers.dev
+Live page: the address of your deployed Worker
 
 Demo file: none (use the built-in example buttons)
 
@@ -12,4 +12,4 @@ Demo file: none (use the built-in example buttons)
 
 ## Note
 
-The edits are SAMPLE rules, not the real Rialtic or CMS tables. Do not show this to Rialtic as a working checker.
+The edits are SAMPLE rules, not the real CMS or payer tables. Do not present it as a working checker.

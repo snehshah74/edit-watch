@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: rialtic-sandbox
+    name: claim-sandbox
     runtime: node
     plan: free
     buildCommand: npm run build
