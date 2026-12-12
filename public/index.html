@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claim sandbox</title>
+<style>
+@font-face{font-family:"Courier Prime";font-weight:400;font-display:swap;src:url(fonts/courier-prime-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Courier Prime";font-weight:700;font-display:swap;src:url(fonts/courier-prime-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:400;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:600;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:700;font-display:swap;src:url(fonts/source-sans-3-latin-700-normal.woff2) format("woff2")}
+:root{--desk:#EDE7E4;--paper:#FFFDFB;--red:#C23B2E;--redSoft:#E9B9B3;--ink:#1B1B1B;--mut:#6A605D;--pay:#2D7A46;--payBg:#E1F1E6;--pend:#A86B00;--pendBg:#FBEFD0;--deny:#B3261E;--denyBg:#F8DDD9;--type:"Courier Prime","Courier New",monospace;--ui:"Source Sans 3",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:400 16px/1.5 var(--ui);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.top{max-width:1320px;margin:0 auto;padding:26px 28px 6px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.top h1{margin:0;font:700 34px/1 var(--ui)}.top p{margin:6px 0 0;color:var(--mut)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.chips span{font-size:14px;color:var(--mut)}
+.ex{border:1px solid var(--ink);background:var(--paper);padding:5px 12px;font:600 14px var(--ui);cursor:pointer;border-radius:3px}.ex:hover,.ex.on{background:var(--ink);color:#fff}
+.main{max-width:1320px;margin:0 auto;padding:16px 28px 60px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start}
+.form{background:var(--paper);border:2px solid var(--red);box-shadow:0 2px 0 rgba(0,0,0,.08);color:var(--red)}
+.form .hd{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:2px solid var(--red);font:700 13px var(--ui);letter-spacing:.04em}
+.form .hd b{font-size:15px}
+.cell{border-right:1px solid var(--red);border-bottom:1px solid var(--red);padding:3px 8px 4px;min-width:0}
+.lab{display:block;font:600 10.5px/1.2 var(--ui);letter-spacing:.03em;color:var(--red);margin-bottom:1px}
+.form input,.form select{width:100%;border:0;background:transparent;font:700 17px/1.5 var(--type);color:var(--ink);padding:1px 0;border-radius:0;text-transform:uppercase}
+.form input::placeholder{color:#E3C5C1}
+.form input:focus,.form select:focus{background:#FFF1EE;outline:none;box-shadow:inset 0 -2px 0 var(--red)}
+.pt{display:grid;grid-template-columns:140px 140px 1fr}
+.dx{display:grid;grid-template-columns:repeat(3,1fr)}
+.dx .cell{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:4px}.dx .cell b{font:700 15px var(--ui);color:var(--red)}
+.sl{display:grid;grid-template-columns:34px 112px 62px 96px 74px 72px 96px 56px minmax(120px,1fr);border-bottom:0}
+.sl.h .cell{background:#FDF1EF;font:600 10.5px/1.2 var(--ui);padding:5px 8px;letter-spacing:.03em}
+.sl .n{display:flex;align-items:center;justify-content:center;font:700 15px var(--ui);padding:0}
+.sl .n i{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;background:#fff;border:2px solid var(--redSoft);color:var(--mut)}
+.sl.pay .n i{background:var(--pay);border-color:var(--pay);color:#fff}.sl.pend .n i{background:var(--pend);border-color:var(--pend);color:#fff}.sl.deny .n i{background:var(--deny);border-color:var(--deny);color:#fff}.sl.adjust .n i{background:var(--pend);border-color:var(--pend);color:#fff}
+.sl.hl{background:#FFF1EE}
+.res{font:600 14px/1.25 var(--ui);color:var(--ink);display:flex;flex-direction:column;justify-content:center}.res small{font:400 12.5px var(--ui);color:var(--mut)}
+.res.pay{color:var(--pay)}.res.deny{color:var(--deny)}.res.pend,.res.adjust{color:var(--pend)}
+.ft{display:flex;justify-content:space-between;padding:10px 14px;font:700 15px var(--ui)}.ft span:last-child{font:700 18px var(--type);color:var(--ink)}
+.side{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 24px);overflow:auto;padding-right:2px}
+.verdict{background:var(--paper);border:1px solid #D8CFCB;border-left:10px solid var(--mut);padding:14px 18px}
+.verdict.pay{border-left-color:var(--pay)}.verdict.pay_with_adjustments,.verdict.pend{border-left-color:var(--pend)}.verdict.deny{border-left-color:var(--deny)}
+.verdict h2{margin:0;font:700 24px/1.15 var(--ui)}.verdict p{margin:6px 0 0;color:var(--mut);font-size:15px}.verdict .amt{font:700 15px var(--type);color:var(--ink);margin-top:8px}
+.card{background:var(--paper);border:1px solid #D8CFCB;border-left:6px solid var(--deny);padding:10px 14px;font-size:15px;cursor:pointer}
+.card.pend,.card.adjust{border-left-color:var(--pend)}.card:hover{background:#fff}
+.card b{display:block;font:700 16px var(--ui)}.card .ln{font:700 12px var(--type);background:var(--ink);color:#fff;padding:1px 6px;margin-right:6px;border-radius:2px}
+.card .fix{display:block;margin-top:5px;color:var(--mut)}.card .fix strong{color:var(--ink);font-weight:600}
+.none{background:var(--payBg);border:1px solid #B9DCC5;padding:12px 16px;font-weight:600;color:#1F5C34}
+textarea{width:100%;min-height:150px;border:1px solid #CDBFBA;background:#fff;padding:10px 12px;font:400 14px/1.5 var(--type);resize:vertical}
+.btn{border:1.5px solid var(--ink);background:transparent;padding:7px 14px;font-weight:700;cursor:pointer;border-radius:3px}.btn:hover{background:var(--ink);color:#fff}.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.pri:hover{background:var(--ink);border-color:var(--ink)}.btn[disabled]{opacity:.55;cursor:default}.btn.sm{padding:3px 10px;font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.agent{background:var(--paper);border:1px solid #D8CFCB;padding:14px 18px}.agent h3{margin:0;font:700 19px var(--ui)}.agent .st{margin:2px 0 8px;color:var(--mut);font-size:14px}
+.agent input[type=text],.agent input[type=password]{height:38px;border:1px solid #CDBFBA;background:#fff;padding:0 10px;min-width:0;flex:1 1 160px}
+.agentmsg{display:none;margin-top:8px;background:var(--denyBg);color:#6E1D18;padding:8px 12px;font-size:14.5px}
+#steps{list-style:none;margin:10px 0 0;padding:0;font-size:14px;color:var(--mut)}#steps li{padding:2px 0 2px 18px;position:relative}#steps li:before{content:"";position:absolute;left:3px;top:9px;width:7px;height:7px;background:var(--red)}
+.planout{margin-top:10px;display:none;background:#F7F0ED;padding:10px 14px;font-size:15px}
+details.conn{margin-top:10px;font-size:14px;color:var(--mut)}details summary{cursor:pointer}
+.small{color:var(--mut);font-size:13.5px;margin:0}
+@media(max-width:1000px){.main{grid-template-columns:1fr;padding:12px 14px 48px}.side{position:static;max-height:none}.top{padding:20px 14px 4px}.pt{grid-template-columns:1fr 1fr}.pt .cell:last-child{grid-column:1/-1}
+ .sl.h{display:none}.sl{grid-template-columns:34px 1fr 1fr 1fr;border-top:2px solid var(--red)}.sl .cell:nth-child(n+2){border-bottom:1px solid var(--redSoft)}.sl .res{grid-column:1/-1;padding:6px 8px}.sl .n{grid-row:span 2}
+ .form{overflow:hidden}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><div><h1>Claim sandbox</h1><p>Type a claim. See which edits fire, why, and what would fix them.</p></div><div class="chips" id="chips"></div></div>
+<div class="main">
+  <section>
+    <div class="form" id="form">
+      <div class="hd"><b>HEALTH INSURANCE CLAIM</b><span>SAMPLE EDITS, NOT A REAL PAYER'S POLICY</span></div>
+      <div class="pt"><div class="cell"><label class="lab" for="age">PATIENT AGE</label><input id="age" inputmode="numeric" maxlength="3" placeholder="52"></div>
+        <div class="cell"><label class="lab" for="sex">PATIENT SEX</label><select id="sex"><option>M</option><option>F</option><option>U</option></select></div>
+        <div class="cell"><label class="lab">PLACE OF SERVICE CODES</label><span style="font:700 14px var(--type);color:var(--ink)">11 office · 21 inpatient · 22 outpatient · 23 ER</span></div></div>
+      <div class="cell" style="border-right:0;padding:4px 8px 0"><span class="lab">21. DIAGNOSIS OR NATURE OF ILLNESS (ICD-10)</span></div>
+      <div class="dx" id="dx"></div>
+      <div class="sl h"><div class="cell"></div><div class="cell">24A. DATE OF SERVICE</div><div class="cell">B. POS</div><div class="cell">D. PROCEDURE</div><div class="cell">MODIFIER</div><div class="cell">E. DX POINTER</div><div class="cell">F. CHARGES</div><div class="cell">G. UNITS</div><div class="cell" style="border-right:0">RESULT</div></div>
+      <div id="lines"></div>
+      <div class="ft"><span>TOTAL CHARGE</span><span id="tot"></span></div>
+    </div>
+    <p class="small" style="margin-top:12px">The edits are a small illustrative set: duplicate lines, bundled codes, modifier 25, age and sex, unit limits, diagnosis support, place of service and diagnosis pointers. Procedure names are plain-words labels. Change anything and the result updates.</p>
+  </section>
+  <aside class="side">
+    <div id="verdict"></div><div id="cards"></div>
+    <div id="notebox"><div class="row" style="margin:0 0 6px;justify-content:space-between"><b>Note to the provider</b><button class="btn sm" id="copy">Copy</button></div><textarea id="note" readonly></textarea></div>
+    <section class="agent"><h3>Ask the agent</h3><p class="st" id="amode"></p>
+      <div class="row" style="margin-top:0"><input type="text" id="q" placeholder="Optional question, for example: should this be pended?" aria-label="Question"></div>
+      <div class="row"><input type="password" id="code" placeholder="Access code" aria-label="Access code" autocomplete="off" style="display:none"><button class="btn pri" id="plan">Check with agent</button></div>
+      <div class="agentmsg" id="amsg"></div><ul id="steps"></ul><div class="planout" id="planout"></div>
+      <details class="conn"><summary>Connect an agent backend</summary><div class="row"><input type="text" id="apiurl" placeholder="https://your-backend.example" aria-label="Backend address"><button class="btn" id="conbtn">Connect</button></div></details>
+      <p class="small" style="margin-top:10px">The agent reads the claim and the edits with tools. It can only choose a decision the rules allow, never deny a claim the edits would pay, and can request records only from a fixed list. The provider note is written from the edits that fired.</p></section>
+  </aside>
+</div>
+<script src="config.js"></script>
+<script>
+/*BUNDLE*/
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>'$'+(+n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let api='',acode='',agentRes=null,exOn='C2',cur=null,hl=0;const NL=6;
+$('chips').innerHTML='<span>Try</span>'+DOMAIN.EXAMPLES.map(e=>'<button class="ex" data-id="'+e.id+'">'+esc(e.label)+'</button>').join('')+'<button class="ex" id="clear">Clear</button>';
+$('dx').innerHTML='ABCDEF'.split('').map((L,i)=>'<div class="cell"><b>'+L+'</b><input data-dx="'+i+'" aria-label="Diagnosis '+L+'" placeholder="'+(i<2?['I10','E11.9'][i]:'')+'"></div>').join('');
+$('lines').innerHTML=Array.from({length:NL},(_,i)=>'<div class="sl" data-l="'+i+'"><div class="cell n"><i>'+(i+1)+'</i></div><div class="cell"><input data-f="dos" aria-label="Line '+(i+1)+' date" placeholder="mm/dd/yy"></div><div class="cell"><input data-f="pos" aria-label="Line '+(i+1)+' place of service" placeholder="11" maxlength="2"></div><div class="cell"><input data-f="cpt" aria-label="Line '+(i+1)+' procedure code" placeholder="99213" maxlength="6"></div><div class="cell"><input data-f="mod" aria-label="Line '+(i+1)+' modifier" placeholder="25" maxlength="6"></div><div class="cell"><input data-f="ptr" aria-label="Line '+(i+1)+' diagnosis pointer" placeholder="AB" maxlength="4"></div><div class="cell"><input data-f="charge" aria-label="Line '+(i+1)+' charge" inputmode="decimal" placeholder="0.00"></div><div class="cell"><input data-f="units" aria-label="Line '+(i+1)+' units" inputmode="numeric" placeholder="1" maxlength="3"></div><div class="cell res" style="border-right:0"></div></div>').join('');
+function setClaim(c){$('age').value=c.age==null?'':c.age;$('sex').value=c.sex||'U';document.querySelectorAll('[data-dx]').forEach((el,i)=>el.value=c.dx[i]||'');document.querySelectorAll('.sl[data-l]').forEach((row,i)=>{const l=c.lines[i]||{};row.querySelectorAll('[data-f]').forEach(el=>{const v=l[el.dataset.f];el.value=v==null||(el.dataset.f==='units'&&!l.cpt)||(el.dataset.f==='charge'&&!v)?'':v})})}
+function getClaim(){return{age:$('age').value,sex:$('sex').value,dx:Array.from(document.querySelectorAll('[data-dx]')).map(e=>e.value),lines:Array.from(document.querySelectorAll('.sl[data-l]')).map(row=>{const o={};row.querySelectorAll('[data-f]').forEach(e=>o[e.dataset.f]=e.value);return o})}}
+function update(){
+  const claim=getClaim(),r=DOMAIN.runEdits(claim);cur=claim;agentRes=null;paint(r);
+}
+function paint(r){
+  const A=agentRes;document.querySelectorAll('.sl[data-l]').forEach((row,i)=>{const L=r.lines.find(l=>l.n===i+1),res=row.querySelector('.res');row.className='sl'+(L?' '+L.status:'')+(hl===i+1?' hl':'');
+    res.className='cell res'+(L?' '+L.status:'');res.innerHTML=L?(L.status==='pay'?'Pays '+money(L.payable):L.status==='deny'?'Denied':L.status==='pend'?'Pended':'Pays '+money(L.payable)+'<small>of '+money(L.billed)+'</small>')+'<small>'+esc(L.name||'')+'</small>':'<small>empty line</small>'});
+  $('tot').textContent=money(r.billed);
+  const dc={pay:'No edits fired',pay_with_adjustments:r.fired.length+' edit'+(r.fired.length>1?'s':'')+' fired',pend:r.fired.length+' edit'+(r.fired.length>1?'s':'')+' fired',deny:r.fired.length+' edit'+(r.fired.length>1?'s':'')+' fired',empty:'Add a service line to begin'};
+  $('verdict').innerHTML='<div class="verdict '+r.decision+'"><h2>'+esc(r.decisionLabel)+'</h2><p>'+dc[r.decision]+(r.decision==='empty'?'':'. '+(r.decision==='pay'?'Every line passes the sample edits.':''))+'</p>'+(r.decision==='empty'?'':'<div class="amt">Billed '+money(r.billed)+' · Payable '+money(r.payable)+(r.atRisk>0?' · Held back '+money(r.atRisk):'')+'</div>')+(A&&A.review.analystNote?'<p style="color:var(--ink);margin-top:8px"><b>Agent:</b> '+esc(A.review.analystNote)+'</p>':'')+(r.records.length?'<p style="color:var(--ink)"><b>Request:</b> '+esc(r.records.join(', '))+'</p>':'')+'</div>';
+  $('cards').innerHTML=r.decision==='empty'?'':r.fired.length?r.fired.slice().sort((a,b)=>a.lines[0]-b.lines[0]).map(f=>'<div class="card '+f.action+'" data-lines="'+f.lines.join(',')+'"><b><span class="ln">'+(f.lines.length>1?'L'+f.lines.join('+'):'L'+f.lines[0])+'</span>'+esc(f.name)+'</b>'+esc(f.message)+'<span class="fix"><strong>To fix:</strong> '+esc(f.fix)+'</span></div>').join(''):'<div class="none">No edits fired. Try the lab panel example, or change a code, a date or the patient.</div>';
+  document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{hl=+c.dataset.lines.split(',')[0];paint(r);const row=document.querySelector('.sl[data-l="'+(hl-1)+'"]');row&&row.scrollIntoView({block:'nearest',behavior:'smooth'})});
+  $('note').value=r.providerNote||'';$('notebox').style.display=r.decision==='empty'?'none':'';
+  last=r;
+}
+let last=null;
+document.addEventListener('input',e=>{if(e.target.closest('.form')){hl=0;update()}});
+document.querySelectorAll('.ex').forEach(b=>{if(b.id==='clear')b.onclick=()=>{exOn='';setClaim({age:'',sex:'U',dx:[],lines:[]});sync();update()};else b.onclick=()=>{const e=DOMAIN.EXAMPLES.find(x=>x.id===b.dataset.id);exOn=e.id;setClaim(e.claim);sync();update()}});
+function sync(){document.querySelectorAll('.ex[data-id]').forEach(b=>b.classList.toggle('on',b.dataset.id===exOn))}
+$('copy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('note').value);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy',1200)};
+function setApi(u){api=String(u||'').replace(/\/$/,'');$('apiurl').value=api;ping()}
+async function ping(){const a=$('amode');
+  if(!api){a.textContent='Rule-based in your browser. Connect a backend and an AI agent reviews the result.';$('code').style.display='none';return}
+  try{const j=await(await fetch(api+'/api/agent')).json();$('code').style.display=j.needsCode?'':'none';a.textContent=j.enabled?'AI agent on ('+j.provider+', '+j.model+'). It reads the claim and the edits with tools.':'Backend connected, but no model key is set there. You get the rule-based result.'}
+  catch(e){a.textContent='Could not reach that backend. Using the rule-based result.';api=''}}
+$('code').oninput=e=>{acode=e.target.value};
+$('plan').onclick=async()=>{
+  const msg=$('amsg');msg.style.display='none';$('steps').innerHTML='';$('planout').style.display='none';
+  if(!api){msg.textContent='Connect an agent backend first, or read the rule-based result on the right.';msg.style.display='block';return}
+  $('plan').disabled=true;$('plan').textContent='Checking…';
+  try{const r=await fetch(api+'/api/agent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({claim:cur||getClaim(),question:$('q').value,code:$('code').value})}),j=await r.json();
+    if(!r.ok){msg.textContent=j.error||'Something went wrong.';msg.style.display='block'}
+    else{agentRes={review:j.plan.review};paint(j.plan.review);$('steps').innerHTML=(j.trace||[]).map(s=>'<li>'+esc(s.note)+'</li>').join('');if(j.plan.answer){const p=$('planout');p.innerHTML='<b>Answer:</b> '+esc(j.plan.answer);p.style.display='block'}if(j.error){msg.textContent=j.error+' Showing the rule-based result.';msg.style.display='block'}}
+  }catch(e){msg.textContent='Could not reach the backend.';msg.style.display='block'}
+  $('plan').disabled=false;$('plan').textContent='Check with agent';
+};
+$('conbtn').onclick=()=>{const u=$('apiurl').value.trim();if(!/^https?:\/\//.test(u))return;try{localStorage.setItem('rs_api',u)}catch(e){}setApi(u)};
+(function init(){let u=(window.APP_CONFIG&&window.APP_CONFIG.apiBase)||'';try{const q=new URLSearchParams(location.search).get('api');if(q){u=q;localStorage.setItem('rs_api',q)}else if(!u)u=localStorage.getItem('rs_api')||''}catch(e){}setApi(u);const e=DOMAIN.EXAMPLES.find(x=>x.id===exOn);setClaim(e.claim);sync();update()})();
+</script>
+</body>
+</html>

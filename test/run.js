@@ -1,50 +1,27 @@
 'use strict';
-// Engine tests. Each tool supplies test/story.js describing its own planted stories; everything else here is shared.
-const fs = require('fs'), assert = require('assert');
-const { E } = require('../lib/domain'); const S = require('./story');
-const CSV = fs.readFileSync(__dirname + '/../samples/' + S.sample, 'utf8');
+const assert = require('assert'); const D = require('../lib/domain');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok  ' + name); };
-const R = E.analyze(CSV);
-let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
-const M = S.mini; // { head, row(day, customer, workflow, sub, word, reason) , ok, bad, wait }
-const make = rows => M.head + '\n' + rows.join('\n');
-const day = d => new Date(Date.UTC(2026, 10, 10 + d)).toISOString().slice(0, 10);
-function stable(days, perDay, p) { const out = []; for (let d = 0; d < days; d++) for (let i = 0; i < perDay; i++) out.push(M.row(day(d), 'A', 'W', i % 2 ? 'P1' : 'P2', rnd() < p ? M.ok : M.bad, 'x')); return out; }
-
-t('reads the sample: ' + S.rows + ' rows, as-of ' + S.asOf + ', untidy rows skipped', () => { assert.equal(R.rows, S.rows); assert.equal(R.skipped, S.skipped); assert.equal(R.asOf, S.asOf); });
-t('finds the planted drops, biggest first, and names the reason that grew', () => {
-  assert.equal(R.issues.length, S.issues.length, 'issues: ' + R.issues.map(E.issueTitle).join(' | '));
-  S.issues.forEach((w, i) => { const x = R.issues[i]; assert.equal(x.customer, w.customer); assert.equal(x.workflow, w.workflow); assert.equal(x.payer, w.payer); assert.match(x.reason.reason, w.reason); assert.match(x.suggestion, w.suggestion); assert(x.rateBase - x.rateRecent >= 0.1); });
-  for (let i = 1; i < R.issues.length; i++) assert(R.issues[i - 1].callsLost >= R.issues[i].callsLost || R.hasAmount);
-});
-t('finds the improvement and ignores the decoy', () => {
-  assert.equal(R.wins.length, 1); assert.equal(R.wins[0].customer, S.win.customer); assert.equal(R.wins[0].payer, S.win.payer);
-  assert(!R.issues.concat(R.wins).some(i => i.customer === S.decoy.customer && i.workflow === S.decoy.workflow && i.payer === S.decoy.payer));
-});
-t('a sub-segment problem is not listed twice as a stage-level problem', () => R.issues.forEach(i => { if (i.level === 'workflow') assert(!R.issues.some(j => j.level === 'payer' && j.customer === i.customer && j.workflow === i.workflow)); }));
-t('the extra check finds what it should', () => { assert.equal(R.extras.length, S.extras.length, R.extras.map(e => e.head).join(' | ')); S.extras.forEach((re, i) => assert.match(R.extras[i].head, re)); });
-t('outcome words are read the way the labels say', () => {
-  const rows = Object.keys(S.words).map(w => M.row('2026-12-01', 'A', 'W', 'P', w, '')); const x = E.analyze(make(rows)); const m = {}; x.outcomeLabels.forEach(o => (m[o.raw] = o.as)); assert.deepEqual(m, S.words);
-});
-t('the rate leaves undecided rows out of the denominator', () => { const x = E.analyze(make([M.row('2026-12-01', 'A', 'W', 'P', M.ok, ''), M.row('2026-12-01', 'A', 'W', 'P', M.bad, ''), M.row('2026-12-01', 'A', 'W', 'P', M.wait, ''), M.row('2026-12-01', 'A', 'W', 'P', M.wait, '')])); assert.equal(x.rate, 0.5); assert.equal(x.totals.all.calls, 4); });
-t('date formats: ISO, ISO with time, US with time', () => { const x = E.analyze(make([M.row('2026-12-01', 'A', 'W', 'P', M.ok, ''), M.row('2026-12-02 14:30', 'A', 'W', 'P', M.ok, ''), M.row('12/03/2026 9:05', 'A', 'W', 'P', M.ok, '')])); assert.equal(x.rows, 3); assert.equal(x.asOf, '2026-12-03'); });
-t('plain errors for empty, Excel, PDF, binary, missing columns, no dates', () => {
-  assert.match(E.analyze('').error, /empty/); assert.match(E.analyze('PK\u0003\u0004abc').error, /Excel/); assert.match(E.analyze('%PDF-1.4 x').error, /PDF/); assert.match(E.analyze('a\u0000b\nc').error, /binary/);
-  const m = E.analyze('thing,color\n1,red'); assert.match(m.error, /^Missing /); assert.match(m.error, /thing, color/);
-  assert.match(E.analyze(M.head + '\n' + M.row('nope', 'A', 'W', 'P', M.ok, '')).error, /readable date/);
-});
-t('other delimiters work, and quoted fields can hold commas and line breaks', () => {
-  const sw = d => CSV.split('\n').slice(0, 400).map(l => l.split(',').join(d)).join('\n');
-  const base = E.analyze(CSV.split('\n').slice(0, 400).join('\n')).rows;
-  assert.equal(E.analyze(sw('|')).delim, '|'); assert.equal(E.analyze(sw('\t')).delim, '\t'); assert.equal(E.analyze(sw(';')).delim, ';');
-  assert(Math.abs(E.analyze(sw('|')).rows - base) <= 3, 'pipe rows ' + E.analyze(sw('|')).rows + ' vs ' + base);
-  const q = E.analyze(make([M.row('2026-12-01', '"Smith, Jones & Co"', 'W', 'P', M.bad, '"line one\nline two"'), M.row('2026-12-01', 'B', 'W', 'P', M.ok, '')])); assert.equal(q.rows, 2); assert(q.customers.includes('Smith, Jones & Co'));
-});
-t('a short export has no baseline, so nothing is flagged', () => { const x = E.analyze(make(stable(5, 30, 0.8))); assert.equal(x.hasBaseline, false); assert.equal(x.issues.length, 0); });
-t('stable data does not raise false alarms (30 seeded runs)', () => { let alarms = 0; for (let k = 0; k < 30; k++) { seed = 100 + k; const x = E.analyze(make(stable(28, 40, 0.8))); alarms += x.issues.length + x.wins.length; } assert(alarms <= 1, 'alarms: ' + alarms); });
-t('a real drop in otherwise steady data is caught', () => { seed = 3; const rows = stable(21, 40, 0.85).concat(stable(28, 40, 0.5).slice(21 * 40)); const x = E.analyze(make(rows)); assert(x.issues.length >= 1); assert(x.issues[0].rateBase - x.issues[0].rateRecent > 0.25); });
-t('a segment with too few rows is never flagged', () => { const rows = []; for (let d = 0; d < 28; d++) rows.push(M.row(day(d), 'A', 'W', 'P', d < 21 ? M.ok : M.bad, 'x')); assert.equal(E.analyze(make(rows)).issues.length, 0); });
-t('drill: weekly trend, reasons and sub-segments for one segment', () => { const i = R.issues[0]; const d = E.drill(R, { customer: i.customer, workflow: i.workflow }); assert.equal(d.trend.length, 4); assert(d.trend[3].rate < d.trend[0].rate); assert(d.reasons.some(r => S.issues[0].reason.test(r.reason))); assert.equal(d.payers[0].payer, i.payer); assert.equal(E.drill(R, { customer: 'Nobody', workflow: 'x' }), null); });
-t('customer note: real numbers, the right customer only', () => { const N = S.note; const note = E.customerNote(R, N.customer); N.has.forEach(re => assert.match(note, re)); N.hasNot.forEach(re => assert(!re.test(note), 'should not match ' + re)); });
-t('the playbook falls back to a plain, honest step when the reason is unknown', () => assert.match(E.playbook('something odd'), /pattern|write down|transcript/i));
-console.log(n + ' engine tests passed');
+const L = (cpt, o) => Object.assign({ dos: '12/08/26', pos: '11', cpt, mod: '', ptr: 'A', units: 1, charge: 100 }, o || {});
+const claim = (lines, o) => Object.assign({ age: 50, sex: 'M', dx: ['I10', 'E11.9', 'M17.11', 'J06.9', '', ''], lines }, o || {});
+const ids = r => r.fired.map(f => f.id).sort().join(',');
+t('the five examples give the outcomes they are named for', () => { const o = D.EXAMPLES.map(e => D.runEdits(e.claim).decision); assert.deepEqual(o, ['pay', 'pay_with_adjustments', 'pay_with_adjustments', 'deny', 'pend']); });
+t('a clean claim pays every dollar and has a plain provider note', () => { const r = D.runEdits(D.EXAMPLES[0].claim); assert.equal(r.payable, r.billed); assert.equal(r.fired.length, 0); assert.match(r.providerNote, /pass the sample edits/); });
+t('E02: a glucose test billed with a metabolic panel is denied, the panel is paid', () => { const r = D.runEdits(D.EXAMPLES[1].claim); assert.equal(ids(r), 'E02'); assert.deepEqual(r.lines.map(l => l.status), ['pay', 'deny', 'pay']); assert.equal(r.payable, 65); assert.match(r.fired[0].message, /already included in 80053/); });
+t('E02 with modifier 59 becomes a records request, not a denial', () => { const r = D.runEdits(claim([L('80053'), L('82947', { mod: '59' })])); assert.equal(ids(r), 'E09'); assert.equal(r.decision, 'pend'); });
+t('E02 only applies on the same date', () => { assert.equal(D.runEdits(claim([L('80053'), L('82947', { dos: '12/09/26' })])).fired.length, 0); });
+t('E03: office visit with a skin biopsy needs modifier 25, and adding it clears the edit', () => { const bad = D.runEdits(claim([L('99213'), L('11102')])); assert.equal(ids(bad), 'E03'); assert.equal(bad.lines[0].status, 'deny'); const ok = D.runEdits(claim([L('99213', { mod: '25' }), L('11102')])); assert.equal(ok.fired.length, 0); });
+t('E04: a 70-year-old man billed for a 40-to-64 preventive visit and a female-only cytology', () => { const r = D.runEdits(D.EXAMPLES[3].claim); assert.equal(ids(r), 'E04,E04'); assert.match(r.fired[0].message + r.fired[1].message, /only for female/); assert.match(r.fired.map(f => f.message).join(' '), /The patient is 70/); });
+t('E04 boundaries: age 18 fits the 18 to 39 visit and 17 does not; 40 fits the next band', () => { assert.equal(D.runEdits(claim([L('99385')], { age: 18 })).fired.length, 0); assert.equal(D.runEdits(claim([L('99385')], { age: 17 })).fired.length, 1); assert.equal(D.runEdits(claim([L('99386')], { age: 40 })).fired.length, 0); assert.equal(D.runEdits(claim([L('99385')], { age: 40 })).fired.length, 1); });
+t('E04 with unknown sex or age does not fire', () => { assert.equal(D.runEdits(claim([L('88141')], { sex: 'U', age: '' })).fired.length, 0); });
+t('E01: a repeated line is denied and does not also trigger the units or modifier edits', () => { const r = D.runEdits(claim([L('99213'), L('99213'), L('11102')])); assert(ids(r).includes('E01')); assert.equal(r.fired.filter(f => f.id === 'E03').length, 1); assert.equal(r.fired.filter(f => f.id === 'E05').length, 0); });
+t('E05: three units of a one-unit code pay one third of the charge', () => { const r = D.runEdits(claim([L('36415', { units: 3, charge: 60 })])); assert.equal(ids(r), 'E05'); assert.equal(r.lines[0].status, 'adjust'); assert.equal(r.payable, 20); assert.equal(r.decision, 'pay_with_adjustments'); });
+t('E05 adds up units across lines on the same date', () => { const r = D.runEdits(claim([L('36415'), L('36415', { mod: 'XU' })])); assert(ids(r).includes('E05')); });
+t('E06: a joint injection linked to chest pain pends, linked to knee osteoarthritis does not', () => { assert.equal(ids(D.runEdits(claim([L('20610', { ptr: 'D' })]))), 'E06'); assert.equal(D.runEdits(claim([L('20610', { ptr: 'C' })])).fired.length, 0); assert.equal(D.runEdits(claim([L('20610', { ptr: 'D' })])).decision, 'pend'); });
+t('E07: an office visit in the emergency room and an ER visit in the office both fail', () => { assert.equal(ids(D.runEdits(claim([L('99213', { pos: '23' })]))), 'E07'); assert.equal(ids(D.runEdits(claim([L('99283', { pos: '11' })]))), 'E07'); assert.equal(D.runEdits(claim([L('99283', { pos: '23' })])).fired.length, 0); });
+t('E08: no pointer, or a pointer to an empty diagnosis, is denied', () => { assert.equal(ids(D.runEdits(claim([L('99213', { ptr: '' })]))), 'E08'); assert.equal(ids(D.runEdits(claim([L('99213', { ptr: 'F' })]))), 'E08'); });
+t('E00: an invalid code is denied; lowercase and spaces are tolerated', () => { assert.equal(ids(D.runEdits(claim([L('9921')]))), 'E00'); assert.equal(D.runEdits(claim([L(' 99213 ')])).fired.length, 0); assert.equal(D.runEdits(claim([L('j1100')])).fired.length, 0); });
+t('empty lines are ignored; an empty claim is "empty", and prepare refuses it', () => { assert.equal(D.runEdits(claim([])).decision, 'empty'); assert.match(D.prepare({ claim: claim([]) }).error, /at least one/); assert.match(D.prepare({}).error, /lines list/); assert.match(D.prepare({ claim: claim(Array(13).fill(L('99213'))) }).error, /12/); });
+t('the worst line decides the claim: any pend pends it; all denied denies it', () => { assert.equal(D.runEdits(claim([L('20610', { ptr: 'D' }), L('99213', { ptr: '' })])).decision, 'pend'); assert.equal(D.runEdits(claim([L('99213', { ptr: '' })])).decision, 'deny'); });
+t('money: payable never exceeds billed and held-back equals the difference', () => { D.EXAMPLES.forEach(e => { const r = D.runEdits(e.claim); assert(r.payable <= r.billed + 1e-9); assert(Math.abs(r.atRisk - (r.billed - r.payable)) < 0.011); }); });
+t('every fired edit carries a message, a fix and valid line numbers', () => { D.EXAMPLES.forEach(e => D.runEdits(e.claim).fired.forEach(f => { assert(f.message.length > 20); assert(f.fix.length > 20); assert(f.lines.length >= 1); assert(D.EDITS[f.id]); })); });
+console.log(n + ' domain tests passed');
