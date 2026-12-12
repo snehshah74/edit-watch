@@ -282,7 +282,7 @@ $('plan').onclick=async()=>{
   $('plan').disabled=false;$('plan').textContent='Check with agent';
 };
 $('conbtn').onclick=()=>{const u=$('apiurl').value.trim();if(!/^https?:\/\//.test(u))return;try{localStorage.setItem('rs_api',u)}catch(e){}setApi(u)};
-(function init(){let u=(window.APP_CONFIG&&window.APP_CONFIG.apiBase)||'';try{const q=new URLSearchParams(location.search).get('api');if(q){u=q;localStorage.setItem('rs_api',q)}else if(!u)u=localStorage.getItem('rs_api')||''}catch(e){}setApi(u);const e=DOMAIN.EXAMPLES.find(x=>x.id===exOn);setClaim(e.claim);sync();update()})();
+(function init(){let u=(window.APP_CONFIG&&window.APP_CONFIG.apiBase)||'';try{const q=new URLSearchParams(location.search).get('api');if(q){u=q;localStorage.setItem('rs_api',q)}else if(!u)u=localStorage.getItem('rs_api')||''}catch(e){}if(!u){fetch(location.origin+'/api/agent').then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&typeof j.enabled==='boolean')setApi(location.origin)}).catch(function(){})}setApi(u);const e=DOMAIN.EXAMPLES.find(x=>x.id===exOn);setClaim(e.claim);sync();update()})();
 </script>
 </body>
 </html>
